@@ -7,7 +7,7 @@
 // and no leading or trailing whitespace, so the sealed gate sees a
 // valid entry.
 
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 
 const LINE =
@@ -38,4 +38,10 @@ if (LINE.includes("  ")) {
 
 mkdirSync(dirname(OUT_PATH), { recursive: true });
 writeFileSync(OUT_PATH, LINE, "utf8");
+// Read the file back and refuse to report success unless the bytes on
+// disk are exactly the validated line — a partial or altered write
+// must fail loudly instead of passing the gate with a wrong entry.
+if (readFileSync(OUT_PATH, "utf8") !== LINE) {
+  fail("written entry does not match the validated line");
+}
 console.log(`wrote ${LINE.length} characters to ${OUT_PATH}`);
